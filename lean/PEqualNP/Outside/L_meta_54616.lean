@@ -1,36 +1,64 @@
-import Mathlib
 import PEqualNP.Defs
+
+/-!
+# L-meta-54616
+
+The 4 by 6 bipartite graph with mask 276399, in 13 fan-in-two AND/OR gates.
+Inputs are the 4 left wires and the 6 right wires; gate j drives wire 10 + j.
+-/
 
 namespace PEqualNP.Outside.L_meta_54616
 
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
+open PEqualNP.Represents
 
-def witness : Circuit :=
-  ⟨[⟨.or, [5, 6]⟩,
-    ⟨.or, [10, 7]⟩,
-    ⟨.or, [11, 4]⟩,
-    ⟨.or, [12, 9]⟩,
-    ⟨.and, [0, 13]⟩,
-    ⟨.or, [11, 8]⟩,
-    ⟨.and, [1, 15]⟩,
-    ⟨.or, [4, 5]⟩,
-    ⟨.and, [2, 17]⟩,
-    ⟨.and, [3, 4]⟩,
-    ⟨.or, [14, 16]⟩,
-    ⟨.or, [20, 18]⟩,
-    ⟨.or, [21, 19]⟩], 22⟩
+/-- Gate from a code: 0 is AND, 1 is OR. -/
+def asGate (t : ℕ × ℕ × ℕ) : Gate :=
+  if t.1 = 0 then ⟨GateOp.and, [t.2.1, t.2.2]⟩ else ⟨GateOp.or, [t.2.1, t.2.2]⟩
 
-lemma monotone : Monotone2 witness := by
+/-- The gate list. -/
+def codes : List (ℕ × ℕ × ℕ) := [
+   (0, 2, 5),
+   (1, 8, 0),
+   (1, 7, 5),
+   (1, 10, 4),
+   (1, 13, 1),
+   (1, 9, 14),
+   (0, 15, 11),
+   (1, 6, 12),
+   (1, 14, 0),
+   (1, 2, 3),
+   (1, 17, 19),
+   (0, 20, 18),
+   (1, 21, 16)
+]
+
+/-- The circuit, with output wire 22. -/
+def C : Circuit := ⟨codes.map asGate, 22⟩
+
+/-- Every gate is AND or OR. -/
+theorem monotone : Monotone2 C := by
   intro g hg
-  simp only [witness, List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+  obtain ⟨⟨o, i, j⟩, _, rfl⟩ := List.mem_map.mp (show g ∈ codes.map asGate from hg)
+  unfold asGate
+  split
+  · simp
+  · simp
 
-lemma represents : PEqualNP.Represents.Represents
-    (fun (u : Fin 4) (v : Fin 6) => (276399 : ℕ).testBit (6 * u.val + v.val)) witness := by
-  decide +kernel
+/-- 13 gates. -/
+theorem size_le : C.size ≤ 13 := by
+  decide
+
+/-- It represents the graph of mask 276399. -/
+theorem represents :
+    Represents (fun (u : Fin 4) (v : Fin 6) => (276399 : ℕ).testBit (6 * u.val + v.val)) C := by
+  decide
 
 end PEqualNP.Outside.L_meta_54616
 
-theorem PEqualNP.Outside.L_meta_54616 : (PEqualNP.Represents.RepSizeAtMost (fun (u : Fin 4) (v : Fin 6) => (276399 : ℕ).testBit (6 * u.val + v.val)) 13) := by
-  exact ⟨PEqualNP.Outside.L_meta_54616.witness, PEqualNP.Outside.L_meta_54616.monotone, by decide,
-    PEqualNP.Outside.L_meta_54616.represents⟩
+open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity PEqualNP.Represents
+open PEqualNP.Outside.L_meta_54616
+
+theorem PEqualNP.Outside.L_meta_54616 :
+    RepSizeAtMost (fun (u : Fin 4) (v : Fin 6) => (276399 : ℕ).testBit (6 * u.val + v.val)) 13 :=
+  ⟨C, monotone, size_le, represents⟩
